@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  JoFotara / Jordan UBL 2.1 starter example — CREDIT NOTE / RETURN
+
+  This follows the current BarakaPOS builder pattern: an Invoice root with
+  document type code 381. It is a source-derived implementation example, not
+  an official ISTD-issued XML sample or a certified payload.
+  Replace every YOUR_* placeholder before use. Do not submit this file as-is.
+-->
+<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
+         xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
+         xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+  <cbc:ProfileID>reporting:1.0</cbc:ProfileID>
+  <cbc:ID>YOUR_UNIQUE_CREDIT_NOTE_NUMBER</cbc:ID>
+  <cbc:UUID>YOUR_CREDIT_NOTE_UUID_V4</cbc:UUID>
+  <cbc:IssueDate>YOUR_ISSUE_DATE_YYYY_MM_DD</cbc:IssueDate>
+  <cbc:IssueTime>YOUR_ISSUE_TIME_HH_MM_SS</cbc:IssueTime>
+  <cbc:InvoiceTypeCode name="YOUR_3_DIGIT_ISTD_SUBTYPE">381</cbc:InvoiceTypeCode>
+  <cbc:DocumentCurrencyCode>JOD</cbc:DocumentCurrencyCode>
+  <cbc:TaxCurrencyCode>JOD</cbc:TaxCurrencyCode>
+
+  <!-- Reference the original invoice. These must refer to the original
+       accepted government invoice, not a newly generated local identifier. -->
+  <cac:BillingReference>
+    <cac:InvoiceDocumentReference>
+      <cbc:ID>YOUR_ORIGINAL_ACCEPTED_INVOICE_NUMBER</cbc:ID>
+      <cbc:UUID>YOUR_ORIGINAL_ACCEPTED_INVOICE_UUID</cbc:UUID>
+      <cbc:DocumentDescription>YOUR_ORIGINAL_INVOICE_TOTAL_3DP</cbc:DocumentDescription>
+    </cac:InvoiceDocumentReference>
+  </cac:BillingReference>
+
+  <cac:AdditionalDocumentReference>
+    <cbc:ID>ICV</cbc:ID>
+    <cbc:UUID>YOUR_CREDIT_NOTE_ICV_COUNTER</cbc:UUID>
+  </cac:AdditionalDocumentReference>
+
+  <cac:AccountingSupplierParty>
+    <cac:Party>
+      <cac:PartyIdentification>
+        <cbc:ID schemeID="TN">YOUR_REGISTERED_TAXPAYER_NUMBER</cbc:ID>
+      </cac:PartyIdentification>
+      <cac:PartyName>
+        <cbc:Name>YOUR_REGISTERED_BUSINESS_NAME</cbc:Name>
+      </cac:PartyName>
+      <cac:PostalAddress>
+        <cbc:StreetName>YOUR_REGISTERED_STREET_ADDRESS</cbc:StreetName>
+        <cbc:CityName>YOUR_REGISTERED_CITY</cbc:CityName>
+        <cac:Country>
+          <cbc:IdentificationCode>JO</cbc:IdentificationCode>
+        </cac:Country>
+      </cac:PostalAddress>
+      <cac:PartyTaxScheme>
+        <cbc:CompanyID>YOUR_REGISTERED_TAXPAYER_NUMBER</cbc:CompanyID>
+        <cac:TaxScheme>
+          <cbc:ID>VAT</cbc:ID>
+        </cac:TaxScheme>
+      </cac:PartyTaxScheme>
+      <cac:PartyLegalEntity>
+        <cbc:RegistrationName>YOUR_REGISTERED_BUSINESS_NAME</cbc:RegistrationName>
+      </cac:PartyLegalEntity>
+      <cac:Contact>
+        <cbc:Telephone>YOUR_BUSINESS_PHONE_NUMBER</cbc:Telephone>
+      </cac:Contact>
+    </cac:Party>
+  </cac:AccountingSupplierParty>
+
+  <cac:AccountingCustomerParty>
+    <cac:Party>
+      <cac:PartyName>
+        <cbc:Name>YOUR_CUSTOMER_OR_BUYER_NAME</cbc:Name>
+      </cac:PartyName>
+      <!-- Add buyer fields when required for the original transaction. -->
+    </cac:Party>
+  </cac:AccountingCustomerParty>
+
+  <cac:SellerSupplierParty>
+    <cac:Party>
+      <cac:PartyIdentification>
+        <cbc:ID>YOUR_ISTD_ACTIVITY_SERIAL_NUMBER</cbc:ID>
+      </cac:PartyIdentification>
+    </cac:Party>
+  </cac:SellerSupplierParty>
+
+  <cac:PaymentMeans>
+    <cbc:PaymentMeansCode>YOUR_PAYMENT_MEANS_CODE</cbc:PaymentMeansCode>
+    <!-- This location was important in the BarakaPOS credit-note fix. -->
+    <cbc:InstructionNote>YOUR_CREDIT_NOTE_OR_RETURN_REASON</cbc:InstructionNote>
+  </cac:PaymentMeans>
+
+  <cac:TaxTotal>
+    <cbc:TaxAmount currencyID="JOD">YOUR_CREDIT_NOTE_TOTAL_TAX_3DP</cbc:TaxAmount>
+    <!-- Repeat TaxSubtotal for each distinct tax category/rate/reason group. -->
+    <cac:TaxSubtotal>
+      <cbc:TaxableAmount currencyID="JOD">YOUR_GROUP_TAXABLE_AMOUNT_3DP</cbc:TaxableAmount>
+      <cbc:TaxAmount currencyID="JOD">YOUR_GROUP_TAX_AMOUNT_3DP</cbc:TaxAmount>
+      <cac:TaxCategory>
+        <cbc:ID>YOUR_TAX_CATEGORY_S_Z_OR_O</cbc:ID>
+        <cbc:Percent>YOUR_TAX_RATE_PERCENT</cbc:Percent>
+        <cbc:TaxExemptionReasonCode>YOUR_TAX_EXEMPTION_REASON_CODE</cbc:TaxExemptionReasonCode>
+        <cbc:TaxExemptionReason>YOUR_TAX_EXEMPTION_REASON_TEXT</cbc:TaxExemptionReason>
+        <cac:TaxScheme>
+          <cbc:ID>VAT</cbc:ID>
+        </cac:TaxScheme>
+      </cac:TaxCategory>
+    </cac:TaxSubtotal>
+  </cac:TaxTotal>
+
+  <cac:LegalMonetaryTotal>
+    <cbc:LineExtensionAmount currencyID="JOD">YOUR_CREDIT_NOTE_LINES_NET_TOTAL_3DP</cbc:LineExtensionAmount>
+    <cbc:TaxExclusiveAmount currencyID="JOD">YOUR_CREDIT_NOTE_TAX_EXCLUSIVE_TOTAL_3DP</cbc:TaxExclusiveAmount>
+    <cbc:TaxInclusiveAmount currencyID="JOD">YOUR_CREDIT_NOTE_TAX_INCLUSIVE_TOTAL_3DP</cbc:TaxInclusiveAmount>
+    <cbc:AllowanceTotalAmount currencyID="JOD">YOUR_CREDIT_NOTE_TOTAL_DISCOUNT_3DP</cbc:AllowanceTotalAmount>
+    <cbc:PayableAmount currencyID="JOD">YOUR_CREDIT_NOTE_PAYABLE_TOTAL_3DP</cbc:PayableAmount>
+  </cac:LegalMonetaryTotal>
+
+  <!-- BarakaPOS emits InvoiceLine for its 381 document pattern. Confirm this
+       structure against the current ISTD profile you are implementing. -->
+  <cac:InvoiceLine>
+    <cbc:ID>YOUR_RETURN_LINE_SEQUENCE_NUMBER</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="YOUR_UNIT_OF_MEASURE_CODE">YOUR_RETURNED_QUANTITY_3DP</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="JOD">YOUR_RETURN_LINE_NET_AMOUNT_3DP</cbc:LineExtensionAmount>
+    <cac:TaxTotal>
+      <cbc:TaxAmount currencyID="JOD">YOUR_RETURN_LINE_TAX_AMOUNT_3DP</cbc:TaxAmount>
+      <cbc:RoundingAmount currencyID="JOD">YOUR_RETURN_LINE_GROSS_AMOUNT_3DP</cbc:RoundingAmount>
+      <cac:TaxSubtotal>
+        <cbc:TaxableAmount currencyID="JOD">YOUR_RETURN_LINE_TAXABLE_AMOUNT_3DP</cbc:TaxableAmount>
+        <cbc:TaxAmount currencyID="JOD">YOUR_RETURN_LINE_TAX_AMOUNT_3DP</cbc:TaxAmount>
+        <cac:TaxCategory>
+          <cbc:ID>YOUR_LINE_TAX_CATEGORY_S_Z_OR_O</cbc:ID>
+          <cbc:Percent>YOUR_LINE_TAX_RATE_PERCENT</cbc:Percent>
+          <!-- For applicable exempt/zero-rated cases only, add TaxExemptionReasonCode
+               and TaxExemptionReason here, using the line's actual exemption data. -->
+          <cac:TaxScheme>
+            <cbc:ID>VAT</cbc:ID>
+          </cac:TaxScheme>
+        </cac:TaxCategory>
+      </cac:TaxSubtotal>
+    </cac:TaxTotal>
+    <cac:Item>
+      <cbc:Name>YOUR_RETURNED_ITEM_DESCRIPTION</cbc:Name>
+      <cac:ClassifiedTaxCategory>
+        <cbc:ID>YOUR_LINE_TAX_CATEGORY_S_Z_OR_O</cbc:ID>
+        <cbc:Percent>YOUR_LINE_TAX_RATE_PERCENT</cbc:Percent>
+        <!-- For applicable exempt/zero-rated cases only, add TaxExemptionReasonCode
+             and TaxExemptionReason here, using the line's actual exemption data. -->
+        <cac:TaxScheme>
+          <cbc:ID>VAT</cbc:ID>
+        </cac:TaxScheme>
+      </cac:ClassifiedTaxCategory>
+    </cac:Item>
+    <cac:Price>
+      <cbc:PriceAmount currencyID="JOD">YOUR_ORIGINAL_UNIT_PRICE_3DP</cbc:PriceAmount>
+    </cac:Price>
+  </cac:InvoiceLine>
+</Invoice>

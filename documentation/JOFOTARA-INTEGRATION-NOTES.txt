@@ -1,0 +1,404 @@
+JOFOTARA INTEGRATION NOTES
+Jordan — Developer reference
+===============================================
+
+1. PURPOSE AND DISCLAIMER
+-------------------------
+This document accompanies the public JoFotara starter XML templates and Rust
+examples. It collects practical implementation lessons and common integration
+pitfalls in one place.
+
+This is an independent community resource. It is NOT official ISTD
+documentation, an official SDK, legal or tax advice, a certified schema, or a
+guarantee that a generated invoice will be accepted.
+
+JoFotara requirements, API behavior, tax rules, and validation rules may change.
+Confirm the current requirements with the Jordanian Income and Sales Tax
+Department (ISTD) before production use.
+
+2. REPOSITORY CONTENTS
+----------------------
+xml-templates/
+  standard-invoice-388.xml
+    Illustrative UBL Invoice document using document type code 388.
+
+  simplified-invoice-388.xml
+    Illustrative simplified invoice structure using document type code 388.
+
+  credit-note-381.xml
+    Illustrative credit note using document type code 381 and an original
+    invoice reference.
+
+examples/rust/
+  jofotara_xml_builder.rs
+    Standalone Rust example for invoice data structures, classification,
+    validation, XML escaping, JOD formatting, and UBL XML generation.
+
+  jofotara_api_example.rs
+    Standalone Rust example for Base64 encoding, API submission, environment
+    variable credentials, and response classification.
+
+README.md
+  Repository overview and quick-start instructions.
+
+3. XML TEMPLATE PLACEHOLDERS
+----------------------------
+Every value beginning with YOUR_ is a placeholder, not a valid production
+value. YYYY-MM-DD and HH:MM:SS are format markers.
+
+Examples of values that must come from your own system and registration:
+  YOUR_REGISTERED_BUSINESS_NAME
+  YOUR_TAXPAYER_NUMBER
+  YOUR_ISTD_ACTIVITY_SERIAL_NUMBER
+  YOUR_PAYMENT_MEANS_CODE
+  YOUR_UNIQUE_INVOICE_NUMBER
+  YOUR_MONOTONIC_ICV_COUNTER
+  YOUR_CUSTOMER_NAME
+  YOUR_ITEM_DESCRIPTION
+
+Do not copy another business's tax number, activity serial number, API
+credentials, invoice number, UUID, or ICV.
+
+The invoice subtype in the InvoiceTypeCode name attribute is taxpayer- and
+transaction-dependent. The Rust example demonstrates a three-digit
+classification composed from:
+  - transaction scope;
+  - payment classification;
+  - taxpayer tax family.
+
+The example enum-to-digit mapping is illustrative and must be checked against
+the current ISTD rules and the taxpayer's actual registration. Do not infer a
+tax family or transaction classification from another merchant's XML.
+
+4. RUST EXAMPLE: XML BUILDER
+----------------------------
+File:
+  examples/rust/jofotara_xml_builder.rs
+
+The builder example demonstrates:
+  - data structures for supplier, customer, invoice lines, and documents;
+  - standard, simplified, and credit-note document type codes;
+  - a three-digit invoice subtype helper;
+  - activity serial number format validation;
+  - basic required-field validation;
+  - XML escaping for &, <, >, double quotes, and apostrophes;
+  - formatting JOD integer fils to exactly three decimal places;
+  - original invoice references for credit notes;
+  - an illustrative UBL XML assembly flow.
+
+JOD precision:
+  1 JOD = 1,000 fils.
+  Example: 12,345 fils = 12.345 JOD.
+
+Using integer fils avoids common binary floating-point representation errors.
+The example accepts some quantity, tax percentage, and amount fields as strings
+or precomputed values. A production application must calculate and validate
+these values consistently before generating XML.
+
+IMPORTANT LIMITATIONS OF THE EXAMPLE:
+  - It is an educational starter, not a complete UBL/ISTD implementation.
+  - It does not validate the complete UBL XSD or all ISTD business rules.
+  - It does not calculate every tax, discount, allowance, or line amount.
+  - It does not establish that the example's tax category, exemption fields,
+    party fields, payment means, or subtype mapping are correct for every
+    taxpayer or transaction.
+  - It manually assembles XML strings. For production, use a proper XML
+    serialization library and validate the generated document.
+  - The sample values in example_invoice() are deliberately obvious
+    placeholders and are not a valid invoice.
+
+Do not send the sample output to the live service without completing and
+verifying the missing business rules.
+
+5. RUST EXAMPLE: API SUBMISSION
+-------------------------------
+File:
+  examples/rust/jofotara_api_example.rs
+
+The example demonstrates the integration transport pattern used by the
+referenced BarakaPOS implementation:
+
+  1. Read Client-Id and Secret-Key from environment variables.
+  2. Take the exact UTF-8 XML document.
+  3. Base64-encode the XML bytes.
+  4. Send JSON containing an "invoice" property with the Base64 string.
+  5. Parse the response and classify accepted, rejected, authentication,
+     retryable server, and unknown outcomes.
+
+The example endpoint and header names are based on the referenced integration.
+Confirm the current official endpoint, authentication requirements, and
+request/response contract before use.
+
+The sample uses:
+  JOFOTARA_CLIENT_ID
+  JOFOTARA_SECRET_KEY
+
+Never commit these values to Git. Do not print credentials in logs, exceptions,
+screenshots, or support requests. Use a secure secret store appropriate to the
+operating system and deployment environment.
+
+The Rust source file lists its required Cargo dependencies in its header
+comments. The XML builder additionally uses the uuid crate.
+
+IMPORTANT RESPONSE-HANDLING RULE:
+  An HTTP success status alone does not prove that an invoice was accepted.
+  Interpret the authoritative JoFotara response fields. If the response is
+  incomplete, malformed, or has an unrecognized status, treat the outcome as
+  UNKNOWN. Do not mark the invoice accepted by default.
+
+The example's response structure and accepted/rejected status handling must be
+checked against current real responses and official documentation. It is not a
+complete API contract definition.
+
+6. API REQUEST AND BASE64 PITFALLS
+---------------------------------
+A common integration mistake is encoding the wrong data.
+
+Expected pattern in the example:
+  XML text -> UTF-8 bytes -> Base64 string -> JSON "invoice" property.
+
+Do NOT:
+  - Base64-encode the JSON request body;
+  - Base64-encode an already Base64-encoded value;
+  - change the XML after encoding it;
+  - send a local file path instead of the XML content.
+
+Ensure the XML declaration and actual byte encoding agree. Use UTF-8
+consistently.
+
+7. ACTIVITY SERIAL NUMBER
+-------------------------
+The seller activity serial number must match the activity/income source
+registered for the taxpayer and associated with the credentials being used.
+
+Practical checks:
+  - validate the configured value before generating or submitting XML;
+  - use the same current value consistently in settings and generated XML;
+  - do not reuse rejected XML blindly after changing the activity serial;
+  - when retrying a document, detect whether its stored XML contains stale
+    activity information and regenerate it when appropriate.
+
+The BarakaPOS implementation validates the activity serial as 4–15 ASCII
+digits. Treat that as an implementation check, not proof that every other
+ISTD requirement is satisfied.
+
+If authentication succeeds but the document is rejected for taxpayer or
+activity-related reasons, verify the registered activity information through
+the proper ISTD channel rather than guessing values.
+
+8. CREDIT NOTES
+---------------
+A credit note is not simply a normal invoice with negative amounts.
+
+The example template and builder include an original invoice reference. The
+referenced implementation also records the original invoice number and UUID,
+and includes the original invoice total in DocumentDescription formatted to
+three decimal places.
+
+The credit-note example includes a reason in PaymentMeans/InstructionNote.
+
+Before production use, verify:
+  - the original invoice is eligible for the requested adjustment;
+  - the original invoice number and UUID are exact;
+  - the original invoice total is represented in the required format;
+  - the credit-note reason and any required reason code are correct;
+  - the line quantities, discounts, taxes, and totals represent the actual
+    return or adjustment;
+  - the current ISTD credit-note rules are satisfied.
+
+Do not fabricate an original invoice reference or issue a credit note that is
+not linked to the correct original transaction.
+
+9. TAX CATEGORIES, RATES, AND EXEMPTIONS
+----------------------------------------
+The referenced BarakaPOS implementation contains handling for tax categories
+such as S, Z, and O and validates some category/rate combinations.
+
+The exact meaning and permitted use of each category, applicable rate,
+exemption reason, exemption code, and tax scheme must be verified against the
+current ISTD rules and the taxpayer's registration.
+
+For exempt or zero-rated/out-of-scope transactions, do not simply set the tax
+amount to zero and assume the XML is valid. Required reason codes or reason
+text may apply. Do not copy an exemption reason from an unrelated transaction.
+
+Tax rates and lists embedded in application code can become outdated. Do not
+treat a hardcoded list in an example or an old release as an authoritative
+current tax table.
+
+10. JOD AMOUNTS, ROUNDING, AND DISCOUNTS
+----------------------------------------
+Jordanian Dinar values are commonly represented to three decimal places.
+
+The referenced BarakaPOS implementation uses integer fils for monetary
+calculations:
+  1 JOD = 1,000 fils.
+
+This avoids floating-point drift when adding line amounts, taxes, discounts,
+and totals.
+
+Recommended engineering practice:
+  - choose and document one rounding policy;
+  - use it consistently at line and document level;
+  - calculate discounts and tax in a consistent order;
+  - reconcile line totals with document totals;
+  - verify the exact totals required by the current ISTD rules;
+  - test fractional quantities and edge cases.
+
+Do not assume that the simplified Rust example's total calculation covers all
+discount and tax scenarios. Production code needs explicit allowance/charge
+handling and reconciliation against the official requirements.
+
+11. XML GENERATION AND ESCAPING
+-------------------------------
+Never insert user-entered names, descriptions, addresses, or other dynamic
+values directly into XML without escaping.
+
+At minimum, XML text and attribute values must correctly handle:
+  &  <  >  "  '
+
+Prefer an XML library that handles escaping, namespaces, and serialization.
+String concatenation can introduce malformed XML, namespace mistakes, or
+injection-like document corruption.
+
+After generation:
+  - parse the XML locally to confirm it is well-formed;
+  - validate against the correct current schema where available;
+  - apply ISTD business-rule validation;
+  - inspect the final XML in tests using representative data.
+
+Well-formed XML is not necessarily a valid JoFotara invoice.
+
+12. UUID, ICV, RETRIES, AND DUPLICATES
+-------------------------------------
+Generate and persist document identifiers according to the current official
+requirements.
+
+The referenced implementation uses a UUID and an ICV counter. The ICV should
+be persisted and sequenced according to the applicable rules; do not reset it
+on every application launch or generate it randomly.
+
+For retry handling:
+  - distinguish a document that was never submitted from one that may have
+    reached ISTD but whose response was lost;
+  - do not blindly create a new invoice identity for the same transaction;
+  - use the official response and your persisted submission state to determine
+    whether to retry, reconcile, or request manual review;
+  - avoid duplicate accepted submissions;
+  - use bounded retry and backoff for transient network/server failures.
+
+The correct idempotency and retry strategy must be verified against current
+ISTD behavior. A network timeout does not prove that the government endpoint
+did not receive the invoice.
+
+13. OFFLINE-FIRST APPLICATIONS
+------------------------------
+If your application must work without internet access:
+  - save the local sale/return independently of the JoFotara request;
+  - persist the generated document and its submission state;
+  - queue documents awaiting submission;
+  - retry transient failures with bounded backoff;
+  - distinguish pending, accepted, rejected, and unknown states;
+  - do not show a document as accepted until authoritative confirmation;
+  - provide a safe way to review and resolve unknown submissions.
+
+Never lose a completed local transaction just because the government endpoint
+is temporarily unavailable.
+
+14. COMMON TROUBLESHOOTING CHECKLIST
+------------------------------------
+Authentication error:
+  - check that the correct Client-Id and Secret-Key belong together;
+  - verify the taxpayer account and credentials are active;
+  - check header spelling and environment configuration;
+  - never paste credentials into a public issue.
+
+Activity or taxpayer rejection:
+  - confirm the registered activity serial number;
+  - check that the supplier identity matches the credentials;
+  - regenerate stale XML after correcting settings.
+
+Malformed XML:
+  - check UTF-8 encoding and XML declaration;
+  - escape all dynamic values;
+  - check namespace declarations and element nesting;
+  - parse the final XML before submission.
+
+Tax or total rejection:
+  - reconcile line net, tax, discount, and payable totals;
+  - check three-decimal JOD formatting;
+  - confirm the applicable tax category, rate, and exemption reason;
+  - do not assume a zero tax amount makes an exemption valid.
+
+Credit-note rejection:
+  - verify original invoice number and UUID;
+  - verify the original invoice total;
+  - verify the credit-note reason and line calculations;
+  - confirm the original document can be adjusted under current rules.
+
+Unexpected response:
+  - retain the HTTP status and sanitized response body;
+  - parse the documented response fields;
+  - do not infer acceptance from HTTP 200;
+  - classify missing or unfamiliar statuses as unknown for manual review.
+
+Offline or timeout:
+  - retain the document and submission state;
+  - do not immediately create a new invoice identity;
+  - reconcile uncertain submissions before retrying.
+
+15. TESTING CHECKLIST
+---------------------
+Before production use, test at least:
+  [ ] Standard invoice.
+  [ ] Simplified invoice.
+  [ ] Credit note linked to an original accepted invoice.
+  [ ] Multiple invoice lines.
+  [ ] Multiple applicable tax categories.
+  [ ] Exempt and zero-rated/out-of-scope cases, where applicable.
+  [ ] Line discounts and document-level discounts.
+  [ ] Fractional quantities.
+  [ ] XML special characters in names and descriptions.
+  [ ] Correct three-decimal JOD output.
+  [ ] Totals and rounding at boundary values.
+  [ ] Missing or invalid activity serial number.
+  [ ] Invalid credentials.
+  [ ] API rejection response.
+  [ ] Malformed or incomplete response.
+  [ ] Server error and network timeout.
+  [ ] Duplicate/retry scenario.
+  [ ] Offline queue and later submission.
+  [ ] Persistence of UUID, ICV, and submission state.
+
+Use test/sandbox facilities where ISTD provides them. Do not test by submitting
+fake or altered invoices to a live taxpayer account.
+
+16. BEFORE CONTRIBUTING
+-----------------------
+Do not commit:
+  - Client-Id or Secret-Key values;
+  - taxpayer registration numbers from real businesses;
+  - real customer or supplier information;
+  - production invoice XML or QR values;
+  - private keys, certificates, database files, or backups;
+  - screenshots that expose credentials or taxpayer information.
+
+When reporting an error, provide a sanitized XML sample, the relevant response
+message, and the document type. Remove all identifying and secret values.
+
+When changing XML fields, tax behavior, subtype mappings, or response parsing,
+include a reference to the current official requirement or a reproducible
+test. Avoid presenting an unverified assumption as an ISTD rule.
+
+17. SOURCE AND PROVENANCE
+-------------------------
+These educational resources were prepared using implementation lessons from
+the public BarakaPOS JoFotara service:
+
+https://github.com/Heratics/BarakaPOS/blob/main/src-tauri/src/jofotara_service.rs
+
+The public examples are simplified and decoupled. They are not byte-for-byte
+copies of the BarakaPOS service and do not include its private application
+models, database integration, merchant settings, or credentials.
+
+End of notes.

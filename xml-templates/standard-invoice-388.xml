@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  JoFotara / Jordan UBL 2.1 starter example — STANDARD INVOICE
+
+  Based on the UBL builder structure in BarakaPOS. This is an illustrative
+  template, not an official ISTD-issued XML sample or a certified payload.
+  Replace every YOUR_* placeholder before use. Do not submit this file as-is.
+-->
+<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
+         xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
+         xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+  <!-- Document identification -->
+  <cbc:ProfileID>reporting:1.0</cbc:ProfileID>
+  <cbc:ID>YOUR_UNIQUE_INVOICE_NUMBER</cbc:ID>
+  <cbc:UUID>YOUR_DOCUMENT_UUID_V4</cbc:UUID>
+  <cbc:IssueDate>YOUR_ISSUE_DATE_YYYY_MM_DD</cbc:IssueDate>
+  <cbc:IssueTime>YOUR_ISSUE_TIME_HH_MM_SS</cbc:IssueTime>
+  <!-- The code is 388 for invoices in this implementation. The name attribute
+       is the 3-digit classification calculated from the taxpayer/transaction
+       configuration. Do not copy a made-up or hard-coded subtype. -->
+  <cbc:InvoiceTypeCode name="YOUR_3_DIGIT_ISTD_SUBTYPE">388</cbc:InvoiceTypeCode>
+  <cbc:DocumentCurrencyCode>JOD</cbc:DocumentCurrencyCode>
+  <cbc:TaxCurrencyCode>JOD</cbc:TaxCurrencyCode>
+
+  <!-- ICV: use the next unique counter value maintained by your application. -->
+  <cac:AdditionalDocumentReference>
+    <cbc:ID>ICV</cbc:ID>
+    <cbc:UUID>YOUR_MONOTONIC_ICV_COUNTER</cbc:UUID>
+  </cac:AdditionalDocumentReference>
+
+  <!-- Supplier / seller -->
+  <cac:AccountingSupplierParty>
+    <cac:Party>
+      <cac:PartyIdentification>
+        <cbc:ID schemeID="TN">YOUR_REGISTERED_TAXPAYER_NUMBER</cbc:ID>
+      </cac:PartyIdentification>
+      <cac:PartyName>
+        <cbc:Name>YOUR_REGISTERED_BUSINESS_NAME</cbc:Name>
+      </cac:PartyName>
+      <cac:PostalAddress>
+        <cbc:StreetName>YOUR_REGISTERED_STREET_ADDRESS</cbc:StreetName>
+        <cbc:CityName>YOUR_REGISTERED_CITY</cbc:CityName>
+        <cac:Country>
+          <cbc:IdentificationCode>JO</cbc:IdentificationCode>
+        </cac:Country>
+      </cac:PostalAddress>
+      <cac:PartyTaxScheme>
+        <cbc:CompanyID>YOUR_REGISTERED_TAXPAYER_NUMBER</cbc:CompanyID>
+        <cac:TaxScheme>
+          <cbc:ID>VAT</cbc:ID>
+        </cac:TaxScheme>
+      </cac:PartyTaxScheme>
+      <cac:PartyLegalEntity>
+        <cbc:RegistrationName>YOUR_REGISTERED_BUSINESS_NAME</cbc:RegistrationName>
+      </cac:PartyLegalEntity>
+      <cac:Contact>
+        <cbc:Telephone>YOUR_BUSINESS_PHONE_NUMBER</cbc:Telephone>
+      </cac:Contact>
+    </cac:Party>
+  </cac:AccountingSupplierParty>
+
+  <!-- Customer / buyer. Add customer tax identification and address only
+       when applicable to the document and the customer's legal status. -->
+  <cac:AccountingCustomerParty>
+    <cac:Party>
+      <cac:PartyName>
+        <cbc:Name>YOUR_CUSTOMER_OR_BUYER_NAME</cbc:Name>
+      </cac:PartyName>
+      <!-- Optional buyer identification/address/tax scheme goes here. -->
+    </cac:Party>
+  </cac:AccountingCustomerParty>
+
+  <!-- ISTD activity serial number associated with the registered seller. -->
+  <cac:SellerSupplierParty>
+    <cac:Party>
+      <cac:PartyIdentification>
+        <cbc:ID>YOUR_ISTD_ACTIVITY_SERIAL_NUMBER</cbc:ID>
+      </cac:PartyIdentification>
+    </cac:Party>
+  </cac:SellerSupplierParty>
+
+  <cac:PaymentMeans>
+    <cbc:PaymentMeansCode>YOUR_PAYMENT_MEANS_CODE</cbc:PaymentMeansCode>
+  </cac:PaymentMeans>
+
+  <!-- Repeat TaxSubtotal for every distinct tax category/rate/exemption group. -->
+  <cac:TaxTotal>
+    <cbc:TaxAmount currencyID="JOD">YOUR_DOCUMENT_TOTAL_TAX_3DP</cbc:TaxAmount>
+    <cac:TaxSubtotal>
+      <cbc:TaxableAmount currencyID="JOD">YOUR_GROUP_TAXABLE_AMOUNT_3DP</cbc:TaxableAmount>
+      <cbc:TaxAmount currencyID="JOD">YOUR_GROUP_TAX_AMOUNT_3DP</cbc:TaxAmount>
+      <cac:TaxCategory>
+        <!-- S = standard-rated, Z = exempt, O = zero-rated / outside-scope
+             in the BarakaPOS implementation. Confirm the applicable code. -->
+        <cbc:ID>YOUR_TAX_CATEGORY_S_Z_OR_O</cbc:ID>
+        <cbc:Percent>YOUR_TAX_RATE_PERCENT</cbc:Percent>
+        <!-- For applicable exempt/zero-rated cases only, include:
+        <cbc:TaxExemptionReasonCode>YOUR_TAX_EXEMPTION_REASON_CODE</cbc:TaxExemptionReasonCode>
+        <cbc:TaxExemptionReason>YOUR_TAX_EXEMPTION_REASON_TEXT</cbc:TaxExemptionReason>
+        -->
+        <cac:TaxScheme>
+          <cbc:ID>VAT</cbc:ID>
+        </cac:TaxScheme>
+      </cac:TaxCategory>
+    </cac:TaxSubtotal>
+  </cac:TaxTotal>
+
+  <cac:LegalMonetaryTotal>
+    <cbc:LineExtensionAmount currencyID="JOD">YOUR_LINES_NET_TOTAL_3DP</cbc:LineExtensionAmount>
+    <cbc:TaxExclusiveAmount currencyID="JOD">YOUR_TAX_EXCLUSIVE_TOTAL_3DP</cbc:TaxExclusiveAmount>
+    <cbc:TaxInclusiveAmount currencyID="JOD">YOUR_TAX_INCLUSIVE_TOTAL_3DP</cbc:TaxInclusiveAmount>
+    <cbc:AllowanceTotalAmount currencyID="JOD">YOUR_TOTAL_DISCOUNT_3DP</cbc:AllowanceTotalAmount>
+    <cbc:PayableAmount currencyID="JOD">YOUR_FINAL_PAYABLE_AMOUNT_3DP</cbc:PayableAmount>
+  </cac:LegalMonetaryTotal>
+
+  <!-- One InvoiceLine per sold item. Repeat as needed. -->
+  <cac:InvoiceLine>
+    <cbc:ID>YOUR_LINE_SEQUENCE_NUMBER</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="YOUR_UNIT_OF_MEASURE_CODE">YOUR_QUANTITY_3DP</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="JOD">YOUR_LINE_NET_AMOUNT_3DP</cbc:LineExtensionAmount>
+    <cac:TaxTotal>
+      <cbc:TaxAmount currencyID="JOD">YOUR_LINE_TAX_AMOUNT_3DP</cbc:TaxAmount>
+      <cbc:RoundingAmount currencyID="JOD">YOUR_LINE_GROSS_AMOUNT_3DP</cbc:RoundingAmount>
+      <cac:TaxSubtotal>
+        <cbc:TaxableAmount currencyID="JOD">YOUR_LINE_TAXABLE_AMOUNT_3DP</cbc:TaxableAmount>
+        <cbc:TaxAmount currencyID="JOD">YOUR_LINE_TAX_AMOUNT_3DP</cbc:TaxAmount>
+        <cac:TaxCategory>
+          <cbc:ID>YOUR_LINE_TAX_CATEGORY_S_Z_OR_O</cbc:ID>
+          <cbc:Percent>YOUR_LINE_TAX_RATE_PERCENT</cbc:Percent>
+          <!-- For applicable exempt/zero-rated cases only, add TaxExemptionReasonCode
+               and TaxExemptionReason here, using the line's actual exemption data. -->
+          <cac:TaxScheme>
+            <cbc:ID>VAT</cbc:ID>
+          </cac:TaxScheme>
+        </cac:TaxCategory>
+      </cac:TaxSubtotal>
+    </cac:TaxTotal>
+    <cac:Item>
+      <cbc:Name>YOUR_ITEM_DESCRIPTION</cbc:Name>
+      <cac:ClassifiedTaxCategory>
+        <cbc:ID>YOUR_LINE_TAX_CATEGORY_S_Z_OR_O</cbc:ID>
+        <cbc:Percent>YOUR_LINE_TAX_RATE_PERCENT</cbc:Percent>
+        <!-- For applicable exempt/zero-rated cases only, add TaxExemptionReasonCode
+             and TaxExemptionReason here, using the line's actual exemption data. -->
+        <cac:TaxScheme>
+          <cbc:ID>VAT</cbc:ID>
+        </cac:TaxScheme>
+      </cac:ClassifiedTaxCategory>
+    </cac:Item>
+    <cac:Price>
+      <cbc:PriceAmount currencyID="JOD">YOUR_UNIT_PRICE_3DP</cbc:PriceAmount>
+      <!-- Add cac:AllowanceCharge here when a line-level discount applies. -->
+    </cac:Price>
+  </cac:InvoiceLine>
+</Invoice>
